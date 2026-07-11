@@ -880,7 +880,6 @@
     const endScreen = document.getElementById('endscreen');
     const endName = document.getElementById('end-name');
     const endBoard = document.getElementById('end-board');
-    const completeEl = document.querySelector('.complete');
 
     // reuse the Lumon globe up top
     if (logoSrc) {
@@ -949,13 +948,7 @@
       if (bins.every(b => b.pct >= 100)) setTimeout(showEndScreen, 900);
     }
 
-    // TEST HOOK: click the "% Complete" readout to preview the end screen
-    completeEl.style.cursor = 'pointer';
-    completeEl.title = 'Preview end screen (test)';
-    completeEl.addEventListener('click', () => {
-      endScreen.classList.contains('show') ? hideEndScreen() : showEndScreen();
-    });
-    // the end screen isn't dismissible by click; Escape closes it (for testing)
+    // Escape closes the end screen
     window.addEventListener('keydown', e => { if (e.key === 'Escape') hideEndScreen(); });
   </script>
 </body>

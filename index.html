@@ -796,26 +796,27 @@
     async function submitScore(name, timeSec) {
       if (!name) return;
       try {
-        await fetch(SB_REST, {
+        const res = await fetch(SB_REST, {
           method: 'POST',
           headers: { ...SB_HEADERS, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
           body: JSON.stringify({ name: name.slice(0, 24), time_sec: Number(timeSec.toFixed(2)) }),
         });
-      } catch (e) { /* offline — the local record still stands in */ }
+        if (!res.ok) console.warn('[mdr] score submit failed', res.status, await res.text());
+      } catch (e) { console.warn('[mdr] score submit error', e); }
     }
 
     // pull the global top 10 (best time per refiner, fastest first)
     async function fetchBoard() {
       try {
         const res = await fetch(SB_REST + '?select=name,time_sec&order=time_sec.asc&limit=200', { headers: SB_HEADERS });
-        if (!res.ok) return null;
+        if (!res.ok) { console.warn('[mdr] board fetch failed', res.status, await res.text()); return null; }
         const data = await res.json();
         const best = new Map();               // rows arrive fastest-first, so first seen per name is their best
         for (const r of data) {
           if (!best.has(r.name)) best.set(r.name, { name: r.name, time: Number(r.time_sec) });
         }
         return [...best.values()].slice(0, 10);
-      } catch (e) { return null; }
+      } catch (e) { console.warn('[mdr] board fetch error', e); return null; }
     }
     const entry = document.getElementById('entry');
     const entryForm = document.getElementById('entry-form');
@@ -840,6 +841,7 @@
       let store = {};
       try { store = JSON.parse(localStorage.getItem(SCORE_KEY) || '{}'); } catch (e) { store = {}; }
       store[playerName] = {
+        ...(store[playerName] || {}),   // keep any previously recorded best time
         name: playerName,
         bins: bins.map(b => Math.round(b.pct)),
         complete: Math.round(bins.reduce((s, b) => s + b.pct, 0) / bins.length),
